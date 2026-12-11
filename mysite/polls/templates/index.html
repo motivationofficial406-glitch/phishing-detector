@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Website Phishing Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+  <style>{% include "style.css" %}</style>
+</head>
+<body>
+<header class="hero">
+  <h1>Is this website phishing?</h1>
+  <p>Paste the address, describe what you found on the page, and the model gives its prediction.</p>
+</header>
+
+<main>
+  {% if response is True %}
+    <section class="verdict danger" id="verdict" role="status" tabindex="-1">
+      <span class="mark" aria-hidden="true">!</span>
+      <div>
+        <h2>Likely a phishing site</h2>
+        <p class="checked">{{ request.POST.name }}</p>
+        <p>Don’t enter passwords or payment details there.</p>
+      </div>
+    </section>
+  {% elif response is False %}
+    <section class="verdict safe" id="verdict" role="status" tabindex="-1">
+      <span class="mark" aria-hidden="true">✓</span>
+      <div>
+        <h2>Looks legitimate</h2>
+        <p class="checked">{{ request.POST.name }}</p>
+        <p>This is a model prediction, not a guarantee. Stay careful with sensitive details.</p>
+      </div>
+    </section>
+  {% endif %}
+
+  <form method="post" action="" id="check-form">
+    {% csrf_token %}
+
+    <div class="addressbar">
+      <label for="name">Website address</label>
+      <div class="bar">
+        <input id="name" name="name" type="text" value="{{ request.POST.name }}" placeholder="http://example.com/login" autocomplete="off" spellcheck="false" required>
+        <button type="button" id="autofill">Fill counts from address</button>
+      </div>
+      <p class="hint" id="autofill-note" aria-live="polite">Fills the four address fields below. You can edit them.</p>
+    </div>
+
+    <fieldset class="card">
+      <legend>From the address</legend>
+      <div class="grid">
+        <label>Number of dots <small>Every “.” in the address</small>
+          <input name="NumDots" type="number" min="0" step="1" value="{{ request.POST.NumDots }}" required>
+        </label>
+        <label>Path level <small>0 to 18</small>
+          <input name="PathLevel" type="number" min="0" max="18" step="1" value="{{ request.POST.PathLevel }}" required>
+        </label>
+        <label>Number of dashes <small>0 to 60</small>
+          <input name="NumDash" type="number" min="0" max="60" step="1" value="{{ request.POST.NumDash }}" required>
+        </label>
+        <label>Sensitive words <small>0 to 5, such as login or secure</small>
+          <input name="NumSensitiveWords" type="number" min="0" max="5" step="1" value="{{ request.POST.NumSensitiveWords }}" required>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Links on the page</legend>
+      <p class="hint">Enter each share as a number from 0 to 1. For example, 0.25 means a quarter.</p>
+      <div class="ratio">
+        <label for="PctExtHyperlinks">Hyperlinks pointing to other domains</label>
+        <input type="range" min="0" max="1" step="0.01" data-for="PctExtHyperlinks" aria-label="Slider for external hyperlinks">
+        <input id="PctExtHyperlinks" name="PctExtHyperlinks" type="number" min="0" max="1" step="any" value="{{ request.POST.PctExtHyperlinks }}" required>
+      </div>
+      <div class="ratio">
+        <label for="PctExtResourceUrls">Images and scripts loaded from other domains</label>
+        <input type="range" min="0" max="1" step="0.01" data-for="PctExtResourceUrls" aria-label="Slider for external resources">
+        <input id="PctExtResourceUrls" name="PctExtResourceUrls" type="number" min="0" max="1" step="any" value="{{ request.POST.PctExtResourceUrls }}" required>
+      </div>
+      <div class="ratio">
+        <label for="PctNull">Empty or self-redirecting links</label>
+        <input type="range" min="0" max="1" step="0.01" data-for="PctNull" aria-label="Slider for empty or self-redirecting links">
+        <input id="PctNull" name="PctNullSelfRedirectHyperlinks" type="number" min="0" max="1" step="any" value="{{ request.POST.PctNullSelfRedirectHyperlinks }}" required>
+      </div>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend>Page behaviour</legend>
+
+      <div class="question" role="radiogroup" aria-labelledby="q1">
+        <span id="q1">Has insecure forms</span>
+        <div class="toggle">
+          <label><input type="radio" name="InsecureForms" value="0" required {% if request.POST.InsecureForms == "0" %}checked{% endif %}><span>No</span></label>
+          <label><input type="radio" name="InsecureForms" value="1" {% if request.POST.InsecureForms == "1" %}checked{% endif %}><span>Yes</span></label>
+        </div>
+      </div>
+
+      <div class="question" role="radiogroup" aria-labelledby="q2">
+        <span id="q2">Domain names often don’t match the address</span>
+        <div class="toggle">
+          <label><input type="radio" name="FrequentDomainNameMismatch" value="0" required {% if request.POST.FrequentDomainNameMismatch == "0" %}checked{% endif %}><span>No</span></label>
+          <label><input type="radio" name="FrequentDomainNameMismatch" value="1" {% if request.POST.FrequentDomainNameMismatch == "1" %}checked{% endif %}><span>Yes</span></label>
+        </div>
+      </div>
+
+      <div class="question" role="radiogroup" aria-labelledby="q3">
+        <span id="q3">Sends submitted information to an email</span>
+        <div class="toggle">
+          <label><input type="radio" name="SubmitInfoToEmail" value="0" required {% if request.POST.SubmitInfoToEmail == "0" %}checked{% endif %}><span>No</span></label>
+          <label><input type="radio" name="SubmitInfoToEmail" value="1" {% if request.POST.SubmitInfoToEmail == "1" %}checked{% endif %}><span>Yes</span></label>
+        </div>
+      </div>
+
+      <div class="question" role="radiogroup" aria-labelledby="q4">
+        <span id="q4">Uses iframes or frames</span>
+        <div class="toggle">
+          <label><input type="radio" name="IframeOrFrame" value="0" required {% if request.POST.IframeOrFrame == "0" %}checked{% endif %}><span>No</span></label>
+          <label><input type="radio" name="IframeOrFrame" value="1" {% if request.POST.IframeOrFrame == "1" %}checked{% endif %}><span>Yes</span></label>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="submit" name="pred_button" id="submit">Check website</button>
+      <a href="{% url 'homepage' %}">Clear form</a>
+    </div>
+  </form>
+</main>
+<script>{% include "app.js" %}</script>
+</body>
+</html>

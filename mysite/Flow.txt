@@ -1,0 +1,9 @@
+How to run (Python 3.10 or newer, internet needed the first time)
+
+Windows: double-click run.bat, then open http://127.0.0.1:8000
+
+Manual steps, inside the mysite folder:
+  py -m venv venv
+  venv\Scripts\activate
+  pip install -r requirements.txt
+  python manage.py runserver
